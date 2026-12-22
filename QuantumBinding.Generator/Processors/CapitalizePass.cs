@@ -30,6 +30,12 @@ public class CapitalizePass : RenamePassBase
         return true;
     }
 
+    public override bool VisitField(Field field)
+    {
+        field.Name = CapitalizeString(field.Name);
+        return true;
+    }
+
     private string CapitalizeString(string name)
     {
         return name[0].ToString().ToUpper() + name.Substring(1);

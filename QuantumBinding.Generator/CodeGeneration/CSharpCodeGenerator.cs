@@ -980,7 +980,7 @@ public class CSharpCodeGenerator: CSharpCodeGeneratorBase
         return delegateParams;
     }
 
-    private void GenerateMethod(Method method)
+    protected virtual void GenerateMethod(Method method)
     {
         if (method.IsIgnored)
             return;

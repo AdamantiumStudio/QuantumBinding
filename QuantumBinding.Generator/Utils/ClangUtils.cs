@@ -107,6 +107,14 @@ public static class ClangUtils
                     }
 
                     break;
+                case CXTypeKind.CXType_ObjCObjectPointer:
+                case CXTypeKind.CXType_ObjCId:
+                case CXTypeKind.CXType_ObjCClass:
+                    type = cursorType.GetObjectType();
+                    break;
+                case CXTypeKind.CXType_BlockPointer:
+                    type = cursorType.GetBlockType();
+                    break;
                 case CXTypeKind.CXType_FunctionProto:
                     var functionType = cursorType.GetTypeSpelling().ToString();
                     type = new CustomType(functionType);
@@ -147,6 +155,10 @@ public static class ClangUtils
                     else
                     {
                         pointer.Pointee = GetBindingType(pointeeType);
+                        // A pointee with a nullability mark comes from libclang without its const: only the pointer,
+                        // in its canonical form, still knows of it.
+                        var canonicalPointee = cursorType.GetCanonicalType().GetPointeeType();
+                        pointer.Pointee.Qualifiers.IsConst |= canonicalPointee.IsConstQualifiedType() != 0;
                     }
 
                     type = pointer;
@@ -288,11 +300,18 @@ public static class ClangUtils
     public static string GetEnumUnderlyingType(this QBCursor cursor)
     {
         string inheritedEnumType;
-        var integerType = cursor.GetEnumDeclIntegerType();
+        // Canonical: the enum may name its type through a typedef, like uint8_t or NSUInteger.
+        var integerType = cursor.GetEnumDeclIntegerType().GetCanonicalType();
         CXTypeKind kind = integerType.Kind;
 
         switch (kind)
         {
+            case CXTypeKind.CXType_UChar:
+                inheritedEnumType = "byte";
+                break;
+            case CXTypeKind.CXType_SChar:
+                inheritedEnumType = "sbyte";
+                break;
             case CXTypeKind.CXType_Int:
                 inheritedEnumType = "int";
                 break;

@@ -178,15 +178,16 @@ public abstract class CSharpCodeGeneratorBase : CodeGenerator
                     fieldType.Type = "Void";
                 }
                     
-                fieldTypeName = $"{fieldType.Type}{index}__FixedBuffer";
-                    
+                var elementName = fieldType.Type.Split('.')[^1];
+                fieldTypeName = $"{elementName}{index}__FixedBuffer";
+
                 if (FixedTypesHash.ContainsKey(fieldTypeName))
                 {
                     var item = FixedTypesHash[fieldTypeName];
                     if (item.Size != size)
                     {
                         index = ++item.Index;
-                        fieldTypeName = $"{fieldType.Type}{index}__FixedBuffer";
+                        fieldTypeName = $"{elementName}{index}__FixedBuffer";
                     }
                 }
                 else

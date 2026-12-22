@@ -18,5 +18,8 @@ public class Constructor
 
     public Class Class { get; set; }
 
+    /// <summary>The function that makes the native object, set on the constructors of Objective-C classes.</summary>
+    public Function Function { get; set; }
+
     public List<Parameter> InputParameters { get; }
 }

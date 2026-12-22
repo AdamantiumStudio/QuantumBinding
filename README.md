@@ -178,9 +178,23 @@ them `<stdint.h>` itself is not found.
 `module.GeneratorSpecializations` also decides the struct and union wrappers: without `StructWrappers` or
 `UnionWrappers` none are generated, and the bindings are the raw interop alone.
 
+## Objective-C frameworks
+
+Set `module.SourceLanguage = SourceLanguage.ObjectiveC` and `module.SdkPath` to the SDK's folder (`xcrun --show-sdk-path`),
+and give the framework's headers as the module's files. Interfaces and protocols become classes, their methods and
+properties become members, a last `NSError **` becomes an exception, and a block becomes a delegate. The calls go
+through `objc_msgSend`, for arm64 only; the objects derive from `NSObject` of `QuantumBinding.Utils`.
+
+An object is released when it is disposed, if the binding owns it: one from a constructor, or from a method whose name
+starts with `new` or `copy`. The others are autoreleased: put `using var pool = AutoreleasePool.Create();` around the work.
+
+`MessageToMemberPass` gives the methods their C# names and joins the accessors into properties, `ObjectiveCEnumItemsPass`
+takes the enum's name off its items. Add both as the Metal generator of
+[AdamantiumVulkan](https://github.com/AdamantiumStudio/AdamantiumVulkan) does.
+
 ## C++ and COM libraries
 
-QuantumBinding reads C. For a C++ or COM library, write a flat C facade: `extern "C"` functions over opaque
+QuantumBinding reads C and Objective-C. For a C++ or COM library, write a flat C facade: `extern "C"` functions over opaque
 handles, built as a shared library of its own. Then generate from the facade's header. The Slang and Microsoft
 GameInput bindings in the Adamantium projects are made this way.
 
