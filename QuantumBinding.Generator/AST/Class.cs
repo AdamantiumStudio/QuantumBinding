@@ -37,7 +37,13 @@ public class Class: DeclarationUnit
     public string InputClassName {get; set;}
 
     public Class LinkedTo { get; set; }
-    
+
+    /// <summary>Whether objects of the class can be created by its name; an Objective-C protocol has none.</summary>
+    public bool CanBeCreated { get; set; }
+
+    /// <summary>The library that has to be loaded for the Objective-C runtime to know the class.</summary>
+    public string LibraryName { get; set; } = string.Empty;
+
     public bool IsDispatchable { get; set; }
     
     public DispatchTable DispatchTable { get; set; }
@@ -75,6 +81,7 @@ public class Class: DeclarationUnit
 
     public List<Operator> Operators { get; }
 
+    /// <summary>The class this one derives from, as an Objective-C class or protocol derives from another.</summary>
     public Class ExtendedFrom { get; set; }
 
     public Class NativeStruct { get; set; }
@@ -201,6 +208,8 @@ public class Class: DeclarationUnit
             NativeStruct = NativeStruct,
             NativeStructFieldName = NativeStructFieldName,
             ExtendedFrom = ExtendedFrom,
+            CanBeCreated = CanBeCreated,
+            LibraryName = LibraryName,
             interfaces = [..Interfaces],
             Comment = (Comment)Comment?.Clone(),
             IsDispatchable = IsDispatchable,

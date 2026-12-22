@@ -62,7 +62,8 @@ public static class DeclarationUtils
                 {
                     case ClassType.Struct:
                     case ClassType.Union:
-                        return true;
+                        // Objective-C methods take structs as they are: they are what the caller works with.
+                        return decl.Owner is not { Module.SourceLanguage: SourceLanguage.ObjectiveC };
                 }
                 break;
             case Delegate:

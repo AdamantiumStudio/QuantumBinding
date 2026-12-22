@@ -122,6 +122,14 @@ public abstract class TypePrinter : ITypePrinter<TypePrinterResult>, IDeclaratio
     public abstract TypePrinterResult VisitDependentNameType(DependentNameType dependentNameType);
     public abstract TypePrinterResult VisitDispatchTableType(DispatchTableType dispatchTableType);
 
+    public abstract TypePrinterResult VisitObjectType(ObjectType objectType);
+
+    public abstract TypePrinterResult VisitObjectStringType(ObjectStringType objectStringType);
+
+    public abstract TypePrinterResult VisitObjectArrayType(ObjectArrayType objectArrayType);
+
+    public abstract TypePrinterResult VisitBlockType(BlockType blockType);
+
     public abstract TypePrinterResult VisitDispatchTable(DispatchTable dispatchTable);
 
     public abstract TypePrinterResult VisitEnum(Enumeration enumeration);

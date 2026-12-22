@@ -11,7 +11,7 @@ using Delegate = QuantumBinding.Generator.AST.Delegate;
 
 namespace QuantumBinding.Generator.Parser.Clang;
 
-public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
+public unsafe partial class ClangParser : ICXCursorVisitor, IMetadataProvider
 {
     private readonly ISet<string> _visitedEnums = new HashSet<string>();
     private readonly ISet<string> _visitedStructs = new HashSet<string>();
@@ -125,6 +125,7 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
         {
             TargetArchitecture.x86 => "i686",
             TargetArchitecture.x64 => "x86_64",
+            TargetArchitecture.arm64 => "arm64",
             _ => throw new ArgumentOutOfRangeException(nameof(module), module.TargetArchitecture, null)
         };
 
@@ -137,13 +138,26 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
         };
     }
 
+    private static string LanguageStandard(SourceLanguage language) => language switch
+    {
+        SourceLanguage.C => "-std=c11",
+        SourceLanguage.ObjectiveC => "-std=gnu11",
+        _ => "-std=c++14"
+    };
+
+    private static string LanguageOption(SourceLanguage language) => language switch
+    {
+        SourceLanguage.C => "-xc",
+        SourceLanguage.ObjectiveC => "-xobjective-c",
+        _ => "-xc++"
+    };
+
     private List<string> GetArguments()
     {
-        var isC = _unit.Module.SourceLanguage == SourceLanguage.C;
         var arguments = new List<string>
         {
-            isC ? "-std=c11" : "-std=c++14",
-            isC ? "-xc" : "-xc++",
+            LanguageStandard(_unit.Module.SourceLanguage),
+            LanguageOption(_unit.Module.SourceLanguage),
             "-Wno-pragma-once-outside-header",      // We are processing files which may be header files
             "-v",
             "-fparse-all-comments",                 //To make clang parse comments
@@ -171,6 +185,12 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
             arguments.Add("-nostdlibinc");
         }
 
+        if (!string.IsNullOrEmpty(_unit.Module.SdkPath))
+        {
+            arguments.Add("-isysroot");
+            arguments.Add(_unit.Module.SdkPath);
+        }
+
         foreach (var define in _unit.Module.Defines)
         {
             arguments.Add($"-D{define}");
@@ -191,6 +211,11 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
 
     private CXChildVisitResult Visit(QBCursor cursor, QBCursor parent, QBClientData data)
     {
+        if (_unit.Module.SourceLanguage == SourceLanguage.ObjectiveC)
+        {
+            return VisitObjectiveC(cursor, parent, data);
+        }
+
         if (cursor.IsInSystemHeader())
         {
             return CXChildVisitResult.CXChildVisit_Continue;
@@ -269,6 +294,13 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
 
         CXChildVisitResult VisitEnumItems(QBCursor cursor, QBCursor parent, QBClientData data)
         {
+            // An enum's attributes are its children too.
+            if (cursor.GetCursorKind() != CXCursorKind.CXCursor_EnumConstantDecl)
+            {
+                @enum.IsFlagEnum |= cursor.GetCursorKind() == CXCursorKind.CXCursor_FlagEnum;
+                return CXChildVisitResult.CXChildVisit_Continue;
+            }
+
             var enumItemDescriptor = new EnumerationItem
             {
                 Name = cursor.GetCursorSpelling().ToString(),
@@ -301,8 +333,8 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
                 case "ulong":
                     @enum.InheritanceType = "long";
                     break;
-                default:
-                    @enum.InheritanceType = "int";
+                case "byte":
+                    @enum.InheritanceType = "sbyte";
                     break;
             }
         }
@@ -319,8 +351,8 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
                 case "long":
                     @enum.InheritanceType = "ulong";
                     break;
-                default:
-                    @enum.InheritanceType = "uint";
+                case "sbyte":
+                    @enum.InheritanceType = "byte";
                     break;
             }
         }
@@ -381,16 +413,12 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
             @class.ClassType = ClassType.Union;
         }
 
-        _functionPtr = VisitStructFieldsNative;
-
-        cursor.VisitChildren((nuint)Marshal.GetFunctionPointerForDelegate(_functionPtr).ToPointer(), new QBClientData());
-
-        CXChildVisitResult VisitStructFieldsNative(CXCursor cursor, CXCursor parent, CXClientData data)
+        foreach (var field in GetFields(cursor))
         {
-            return VisitStructFields(cursor, parent, data);
+            VisitStructField(field);
         }
 
-        CXChildVisitResult VisitStructFields(QBCursor cursor, QBCursor parent, QBClientData data)
+        void VisitStructField(QBCursor cursor)
         {
             var fieldName = cursor.GetCursorSpelling().ToString();
             //var cursorType0 = clang.getCanonicalType(clang.getCursorType(cxCursor));
@@ -410,7 +438,6 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
             };
             @class.AddField(field);
             _fieldPosition++;
-            return CXChildVisitResult.CXChildVisit_Continue;
         }
 
         AddDeclaration(@class);
@@ -418,6 +445,102 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
         _visitedStructs.Add(structName);
 
         return CXChildVisitResult.CXChildVisit_Continue;
+    }
+
+    /// <summary>The fields of a struct or union. Those of a nameless struct or union in it are among them where they lie
+    /// one after another as in C; where they would not, it stays a member of its own.</summary>
+    private static List<QBCursor> GetFields(QBCursor record)
+    {
+        var members = GetMembers(record);
+        if (record.GetCursorKind() == CXCursorKind.CXCursor_UnionDecl || !members.Any(IsNamelessRecord))
+        {
+            return members;
+        }
+
+        var fields = members.SelectMany(Flatten).ToList();
+        return IsLaidOutInOrder(record, fields) ? fields : members;
+    }
+
+    /// <summary>A member, or the fields it stands for: all of a nameless struct, the first of a nameless union.</summary>
+    private static IEnumerable<QBCursor> Flatten(QBCursor member)
+    {
+        if (!IsNamelessRecord(member))
+        {
+            return [member];
+        }
+
+        var members = GetMembers(member);
+        if (member.GetCursorKind() == CXCursorKind.CXCursor_UnionDecl)
+        {
+            // The largest member stands for the union, and only the first can: its fields come where the union begins.
+            var isFirstLargest = members.Count > 0 &&
+                members[0].GetCursorType().Type_getSizeOf() == member.GetCursorType().Type_getSizeOf();
+            return isFirstLargest ? Flatten(members[0]) : [member];
+        }
+
+        return members.SelectMany(Flatten);
+    }
+
+    private static bool IsNamelessRecord(QBCursor cursor)
+    {
+        return cursor.Cursor_isAnonymousRecordDecl() != 0;
+    }
+
+    /// <summary>Whether the fields, each at the next place its alignment allows, lie where clang has them.</summary>
+    private static bool IsLaidOutInOrder(QBCursor record, List<QBCursor> fields)
+    {
+        const long bitsInByte = 8;
+        var end = 0L;
+        var alignment = 1L;
+        foreach (var field in fields)
+        {
+            if (field.GetCursorKind() != CXCursorKind.CXCursor_FieldDecl || field.Cursor_isBitField() != 0)
+            {
+                return false;
+            }
+
+            var type = field.GetCursorType();
+            var offset = AlignUp(end, type.Type_getAlignOf());
+            if (field.Cursor_getOffsetOfField() != offset * bitsInByte)
+            {
+                return false;
+            }
+
+            end = offset + type.Type_getSizeOf();
+            alignment = Math.Max(alignment, type.Type_getAlignOf());
+        }
+
+        return AlignUp(end, alignment) == record.GetCursorType().Type_getSizeOf();
+    }
+
+    private static long AlignUp(long offset, long alignment)
+    {
+        return (offset + alignment - 1) / alignment * alignment;
+    }
+
+    /// <summary>The children of a struct or union but for its attributes.</summary>
+    private static List<QBCursor> GetMembers(QBCursor record)
+    {
+        var members = new List<QBCursor>();
+        VisitChildren(record, child =>
+        {
+            if (ClangNative.IsAttribute(child.GetCursorKind()) == 0)
+            {
+                members.Add(child);
+            }
+        });
+        return members;
+    }
+
+    private static void VisitChildren(QBCursor cursor, Action<QBCursor> visit)
+    {
+        var visitor = new Delegates.CXCursorVisitor((child, _, _) =>
+        {
+            visit(child);
+            return CXChildVisitResult.CXChildVisit_Continue;
+        });
+        cursor.VisitChildren((nuint)Marshal.GetFunctionPointerForDelegate(visitor).ToPointer(), new QBClientData());
+        GC.KeepAlive(visitor);
     }
 
     private Dictionary<string, Enumeration> _enums = new Dictionary<string, Enumeration>();
@@ -743,6 +866,11 @@ public unsafe class ClangParser : ICXCursorVisitor, IMetadataProvider
 
     private Comment GetComment(QBCursor cursor)
     {
+        if (!_unit.Module.KeepComments)
+        {
+            return null;
+        }
+
         var cxComment = cursor.Cursor_getParsedComment();
         var commentKind = cxComment.Comment_getKind();
 

@@ -17,7 +17,9 @@ public class BasicCodeGeneratorPass : CodeGeneratorPass
     
     protected override CodeGenerator OnCreateGenerator(GeneratorCategory category, params TranslationUnit[] units)
     {
-        return new CSharpCodeGenerator(ProcessingContext, units, category);
+        return AstContext.Module.SourceLanguage == SourceLanguage.ObjectiveC
+            ? new ObjectiveCCodeGenerator(ProcessingContext, units, category)
+            : new CSharpCodeGenerator(ProcessingContext, units, category);
     }
 
     protected override List<CodeGenerator> ProcessPerTypeCodeGeneration(TranslationUnit unit, GeneratorSpecializations specializations)

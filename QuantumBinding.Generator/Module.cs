@@ -91,7 +91,14 @@ public class Module
     /// <summary>Whether clang searches the machine's own system headers, on by default. Off, it reads only the module's
     /// include directories and clang's builtin headers, so the bindings come out the same on any machine.</summary>
     public bool UseHostSystemHeaders { get; set; } = true;
-    
+
+    /// <summary>The SDK clang takes the system headers and frameworks from; empty, it looks where the host keeps
+    /// them.</summary>
+    public string SdkPath { get; set; } = string.Empty;
+
+    /// <summary>Whether the headers' documentation comments go into the bindings, on by default.</summary>
+    public bool KeepComments { get; set; } = true;
+
     public IMetadataProvider MetadataProvider { get; set; }
     
     public string WrapperInteropSourceName { get; set; } = "InteropSource";

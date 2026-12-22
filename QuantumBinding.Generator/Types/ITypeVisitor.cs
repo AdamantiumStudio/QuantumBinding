@@ -9,4 +9,8 @@ public interface ITypeVisitor<out T>
     T VisitDelegateType(DelegateType delegateType);
     T VisitDependentNameType(DependentNameType dependentNameType);
     T VisitDispatchTableType(DispatchTableType dispatchTableType);
+    T VisitObjectType(ObjectType objectType);
+    T VisitObjectStringType(ObjectStringType objectStringType);
+    T VisitObjectArrayType(ObjectArrayType objectArrayType);
+    T VisitBlockType(BlockType blockType);
 }

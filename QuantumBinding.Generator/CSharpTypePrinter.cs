@@ -517,6 +517,39 @@ public class CSharpTypePrinter : TypePrinter
         return dispatchTableType.Declaration.FullName;
     }
 
+    public override TypePrinterResult VisitObjectType(ObjectType objectType)
+    {
+        return IsNativeType ? "nuint" : objectType.Declaration.FullName;
+    }
+
+    public override TypePrinterResult VisitObjectStringType(ObjectStringType objectStringType)
+    {
+        return IsNativeType ? "nuint" : "string";
+    }
+
+    public override TypePrinterResult VisitObjectArrayType(ObjectArrayType objectArrayType)
+    {
+        return IsNativeType ? "nuint" : $"{objectArrayType.ElementType.Visit(this)}[]";
+    }
+
+    public override TypePrinterResult VisitBlockType(BlockType blockType)
+    {
+        if (IsNativeType)
+        {
+            return "nuint";
+        }
+
+        var arguments = string.Join(", ", blockType.ArgumentTypes.Select(argumentType => argumentType.Visit(this)));
+        return arguments.Length == 0 ? "System.Action" : $"System.Action<{arguments}>";
+    }
+
+    /// <summary>Whether the type is printed as the native side sees it.</summary>
+    protected bool IsNativeType => MarshalType is MarshalTypes.NativeField
+        or MarshalTypes.NativeParameter
+        or MarshalTypes.NativeReturnType
+        or MarshalTypes.DelegateType
+        or MarshalTypes.DelegateParameter;
+
     public override TypePrinterResult VisitDispatchTable(DispatchTable dispatchTable)
     {
         var sb = new StringBuilder();

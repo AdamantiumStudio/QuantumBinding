@@ -159,6 +159,17 @@ public class NormalizeParametersPass : PreGeneratorPass
                 }
 
                 break;
+            case BlockType block:
+                foreach (var argumentType in block.ArgumentTypes)
+                {
+                    ResolveFunctionPointers(argumentType);
+                    if (argumentType.IsCustomType(out _))
+                    {
+                        argumentType.Declaration = GetDeclarationFromCustomType(argumentType);
+                    }
+                }
+
+                break;
         }
     }
 

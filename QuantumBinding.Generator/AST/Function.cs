@@ -30,6 +30,15 @@ public class Function : DeclarationUnit
 
     public Class Class { get; set; }
 
+    /// <summary>The Objective-C message the function sends; null for a function called by its symbol.</summary>
+    public Message Message { get; set; }
+
+    /// <summary>Whether the caller owns the returned Objective-C object and has to release it.</summary>
+    public bool ReturnsOwned { get; set; }
+
+    /// <summary>Whether the last native argument is an <c>NSError **</c>, which the binding throws as an exception.</summary>
+    public bool ReportsError { get; set; }
+
     public override string ToString()
     {
         return $"{AccessSpecifier} {ReturnType} {Name}";
@@ -62,6 +71,9 @@ public class Function : DeclarationUnit
             ReturnType = ReturnType,
             IsPtrToConstChar = IsPtrToConstChar,
             Class = Class,
+            Message = Message,
+            ReturnsOwned = ReturnsOwned,
+            ReportsError = ReportsError,
             Name = Name,
             OriginalName = OriginalName,
             Location = Location,

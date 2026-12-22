@@ -15,7 +15,7 @@ listed: those carry their own licences with them and are not redistributed here.
 
 | File | |
 |---|---|
-| `clang-resource/include/**` | Clang's builtin headers (30 files: `stddef.h`, `stdarg.h`, `limits.h`, `stdatomic.h` and the rest) |
+| `clang-resource/include/**` | Clang's builtin headers (33 files: `stddef.h`, `stdarg.h`, `limits.h`, `stdatomic.h` and the rest) |
 
 libclang itself is not here: the generator takes it from the `libclang` NuGet runtime packages, which carry their own
 licence.
