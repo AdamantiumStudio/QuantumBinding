@@ -1369,6 +1369,7 @@ public unsafe partial class QBCursor : IMarshallableObject, IMarshallableFromPoi
         using var ctx = new NativeContext(GetSize(), stackalloc byte[(int)QuantumBinding.Utils.MarshalingUtils.StackAllocThreshold]);
         var native = this.MarshalToNative(ctx);
         QuantumBinding.Clang.Interop.CXCursor* arg1 = default;
+        num_overridden = default;
         QuantumBinding.Clang.Interop.ClangInterop.clang_getOverriddenCursors(native, arg1, out num_overridden);
         overridden = new QuantumBinding.Clang.QBCursor[num_overridden];
         for (var i = 0U; i < num_overridden; ++i)
