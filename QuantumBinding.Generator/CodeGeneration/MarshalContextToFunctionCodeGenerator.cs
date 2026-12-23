@@ -99,10 +99,16 @@ public class MarshalContextToFunctionCodeGenerator : TextGenerator
                 classDecl = null;
             }
 
+            // A call that fails may leave the count unwritten: the one there before would then be read as elements.
+            if (IsLengthOfOutArray(parameter))
+            {
+                WriteLine($"{parameter.Name} = {Default};");
+            }
+
             var argumentName = $"arg{index++}";
             ProcessParameter(parameter, argumentName);
         }
-        
+
         switch (isVoid)
         {
             case false when PostActions.Count == 0 && method.ReturnType.IsString():
@@ -183,6 +189,14 @@ public class MarshalContextToFunctionCodeGenerator : TextGenerator
         }
 
         return ToString();
+    }
+
+    private bool IsLengthOfOutArray(Parameter parameter)
+    {
+        return parameter.ParameterKind == ParameterKind.Out && Method.Function.Parameters.Any(other =>
+            other.ParameterKind == ParameterKind.Out &&
+            other.Type.IsPointerToArray(out var array, out _) &&
+            array.ArraySizeSource == parameter.Name);
     }
 
     protected virtual void ProcessParameter(Parameter parameter, string argumentName)

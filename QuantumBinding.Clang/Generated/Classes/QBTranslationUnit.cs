@@ -678,6 +678,7 @@ public unsafe partial class QBTranslationUnit : IUnmanagedWrapper<QuantumBinding
                 ref System.Span<byte> currentCursor = ref mainBuffer;
                 var arg1 = QuantumBinding.Utils.MarshalContextUtils.MarshalStructToNative<QuantumBinding.Clang.QBSourceRange, QuantumBinding.Clang.Interop.CXSourceRange>(range, ref currentCursor);
                 QuantumBinding.Clang.Interop.CXToken* arg2 = null;
+                numTokens = default;
                 QuantumBinding.Clang.Interop.ClangInterop.clang_tokenize(this, arg1, out arg2, out numTokens);
                 tokens = new QuantumBinding.Clang.QBToken[numTokens];
                 for (var i = 0U; i < numTokens; ++i)
