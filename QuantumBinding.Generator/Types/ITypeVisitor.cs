@@ -13,4 +13,5 @@ public interface ITypeVisitor<out T>
     T VisitObjectStringType(ObjectStringType objectStringType);
     T VisitObjectArrayType(ObjectArrayType objectArrayType);
     T VisitBlockType(BlockType blockType);
+    T VisitVectorType(VectorType vectorType);
 }

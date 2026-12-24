@@ -211,6 +211,11 @@ public static class ClangUtils
 
                     type = arrayType;
                     break;
+                case CXTypeKind.CXType_Vector when HasNetVector(cursorType):
+                case CXTypeKind.CXType_ExtVector when HasNetVector(cursorType):
+                    var numberType = cursorType.GetElementType().GetCanonicalType().GetPrimitiveType();
+                    type = new VectorType(new BuiltinType(numberType), cursorType.Type_getSizeOf());
+                    break;
                 default:
                     var name = cursorType.GetTypeSpelling().ToString();
                     name = NormalizeTypeName(name);
@@ -224,6 +229,16 @@ public static class ClangUtils
         type.Qualifiers.IsVolatile = isVolatile;
 
         return type;
+    }
+
+    /// <summary>Whether .NET has a vector laid out as this one: of 8 to 64 bytes, of numbers it knows, and not packed.
+    /// Any other keeps its C name, which no C# compiles with.</summary>
+    private static bool HasNetVector(QBType vector)
+    {
+        var size = vector.Type_getSizeOf();
+        return size is 8 or 16 or 32 or 64
+            && vector.Type_getAlignOf() >= Math.Min(size, 16)
+            && vector.GetElementType().GetCanonicalType().GetPrimitiveType() != PrimitiveType.Unknown;
     }
 
     /// <summary>A type's name without its qualifiers and the struct, union or enum keyword C spells a record's type

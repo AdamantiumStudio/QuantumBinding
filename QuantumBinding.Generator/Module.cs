@@ -19,6 +19,7 @@ public class Module
         LibraryName = libraryName;
         Files = new List<string>();
         IncludeDirs = new List<string>();
+        FallbackIncludeDirs = new List<string>();
         Defines = new List<string>();
         _namespaceMapping = new List<NamespaceMapping>();
         TranslationUnits = new List<TranslationUnit>();
@@ -35,6 +36,10 @@ public class Module
     public List<string> Files { get; set; }
 
     public List<string> IncludeDirs { get; set; }
+
+    /// <summary>Directories searched last, for a header that neither <see cref="IncludeDirs"/> nor the system has: a
+    /// compiler's own arm_neon.h, for one, which clang's builtin headers here do not include.</summary>
+    public List<string> FallbackIncludeDirs { get; set; }
         
     public GeneratorMode GeneratorMode { get; set; }
         
