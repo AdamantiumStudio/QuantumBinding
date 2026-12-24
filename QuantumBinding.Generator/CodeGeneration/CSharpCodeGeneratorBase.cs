@@ -178,7 +178,8 @@ public abstract class CSharpCodeGeneratorBase : CodeGenerator
                     fieldType.Type = "Void";
                 }
                     
-                var elementName = fieldType.Type.Split('.')[^1];
+                // A vector's type has angle brackets, which a struct's name cannot.
+                var elementName = fieldType.Type.Split('.')[^1].Replace("<", string.Empty).Replace(">", string.Empty);
                 fieldTypeName = $"{elementName}{index}__FixedBuffer";
 
                 if (FixedTypesHash.ContainsKey(fieldTypeName))

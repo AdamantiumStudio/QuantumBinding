@@ -124,7 +124,11 @@ public unsafe partial class ClangParser
             var initializer = CreateMessage(cursor, "init", MessageReceiver.NewInstance, string.Empty);
             initializer.ReturnType = new ObjectType(@class.OriginalName) { Declaration = @class };
             initializer.ReturnsOwned = true;
-            AddDeclaration(initializer);
+            // Each file of the module may include the class.
+            if (_visitedMessages.Add(initializer.Name))
+            {
+                AddDeclaration(initializer);
+            }
         }
 
         return CXChildVisitResult.CXChildVisit_Continue;

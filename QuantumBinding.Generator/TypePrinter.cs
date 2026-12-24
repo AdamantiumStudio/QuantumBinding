@@ -130,6 +130,8 @@ public abstract class TypePrinter : ITypePrinter<TypePrinterResult>, IDeclaratio
 
     public abstract TypePrinterResult VisitBlockType(BlockType blockType);
 
+    public abstract TypePrinterResult VisitVectorType(VectorType vectorType);
+
     public abstract TypePrinterResult VisitDispatchTable(DispatchTable dispatchTable);
 
     public abstract TypePrinterResult VisitEnum(Enumeration enumeration);

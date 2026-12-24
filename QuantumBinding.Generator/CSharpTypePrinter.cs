@@ -543,6 +543,12 @@ public class CSharpTypePrinter : TypePrinter
         return arguments.Length == 0 ? "System.Action" : $"System.Action<{arguments}>";
     }
 
+    public override TypePrinterResult VisitVectorType(VectorType vectorType)
+    {
+        // A struct of these goes in the registers C passes it in, which one of numbers would not.
+        return $"System.Runtime.Intrinsics.Vector{vectorType.Size * 8}<{vectorType.ElementType.Visit(this)}>";
+    }
+
     /// <summary>Whether the type is printed as the native side sees it.</summary>
     protected bool IsNativeType => MarshalType is MarshalTypes.NativeField
         or MarshalTypes.NativeParameter

@@ -201,6 +201,12 @@ public unsafe partial class ClangParser : ICXCursorVisitor, IMetadataProvider
             arguments.Add($"-I{include}");
         }
 
+        foreach (var include in _unit.Module.FallbackIncludeDirs)
+        {
+            arguments.Add("-idirafter");
+            arguments.Add(include);
+        }
+
         return arguments;
     }
 
